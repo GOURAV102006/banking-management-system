@@ -95,7 +95,8 @@ public final class Main {
     }
     public static void main(String[] args)throws Exception{
         Db.init();int port=Integer.parseInt(System.getenv().getOrDefault("BMS_PORT","8080"));
-        var server=HttpServer.create(new InetSocketAddress("127.0.0.1",port),32);
+        String host = System.getenv().getOrDefault("BMS_HOST", "127.0.0.1");
+        var server = HttpServer.create(new InetSocketAddress(host, port), 32);
         server.createContext("/",Main::serve);server.setExecutor(Executors.newSingleThreadExecutor());server.start();
         System.out.println("Open http://127.0.0.1:"+port+" in your browser. Press Ctrl+C to stop.");
     }
