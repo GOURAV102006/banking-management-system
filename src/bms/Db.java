@@ -47,12 +47,35 @@ final class Db {
                 "create table if not exists requests(token text primary key)"
             )) exec(c,ddl);
             upgradeAccountNumbers(c);
-            if(rows(c,"select id from users limit 1").isEmpty()){
-                String pw=UUID.randomUUID().toString().substring(0,18);
-                exec(c,"insert into users(username,secret,role) values(?,?,?)","admin",Inputs.hash(pw),"Admin");
-                c.commit();
-                System.out.println("First launch administrator: admin   Password: "+pw);
-            } else c.commit();
+            String configuredPassword = System.getenv("BMS_ADMIN_PASSWORD");
+
+if (configuredPassword == null || configuredPassword.isBlank()) {
+    configuredPassword = UUID.randomUUID().toString().substring(0, 18);
+}
+
+if (configuredPassword.length() < 8) {
+    throw new IllegalArgumentException("BMS_ADMIN_PASSWORD must contain at least 8 characters.");
+}
+
+if (rows(c, "select id from users limit 1").isEmpty()) {
+    exec(
+        c,
+        "insert into users(username,secret,role) values(?,?,?)",
+        "admin",
+        Inputs.hash(configuredPassword),
+        "Admin"
+    );
+    c.commit();
+    System.out.println("Administrator account created for username: admin");
+} else {
+    exec(
+        c,
+        "update users set secret=? where username='admin'",
+        Inputs.hash(configuredPassword)
+    );
+    c.commit();
+    System.out.println("Administrator password loaded from environment.");
+}
         }
     }
     static PreparedStatement prepare(Connection c,String sql,Object... args) throws SQLException {
